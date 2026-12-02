@@ -1,1 +1,54 @@
 \section{Task 5: VLSI PCB Wire Routing with Bending Penalty}
+
+\subsection{Grid-to-Graph Transformation Algorithm}
+To represent an $m \times n$ Printed Circuit Board (\texttt{pcbGrid}) as a full adjacency weight matrix (\texttt{pcbWeights} of size $V \times V$ with $V = m \cdot n$), each grid coordinate $(r, c)$ is mapped to a unique vertex index:
+\[
+	u = r \cdot n + c, \qquad 0 \le r < m,\; 0 \le c < n
+\]
+The graph construction proceeds in two steps:
+\begin{enumerate}
+	\item \textbf{Zero-initialization:} Clear all entries of \texttt{pcbWeights}$[u][v] = 0.0$ for $0 \le u, v < V$.
+	\item \textbf{Orthogonal adjacency population:} For every traversable cell $(r, c)$ with \texttt{pcbGrid}$[r][c] = 0$, inspect its four cardinal neighbors $(r', c') \in \{(r-1, c), (r+1, c), (r, c-1), (r, c+1)\}$. Whenever $(r', c')$ is within board bounds and \texttt{pcbGrid}$[r'][c'] = 0$, assign unit wire segment weight:
+	      \[
+		      \texttt{pcbWeights}[r \cdot n + c][r' \cdot n + c'] = 1.0
+	      \]
+\end{enumerate}
+Blocked component cells (\texttt{pcbGrid}$[r][c] = 1$) retain zero weights on all incoming and outgoing edges, preventing traces from crossing obstacles.
+
+\subsection{Maintaining Direction State for Bending Penalties}
+Because changing routing direction adds a bending penalty $B = 0.5$, the cost of leaving a vertex $u$ depends on the direction from which $u$ was entered. Rather than tracking best cost per vertex alone, the $A^*$ search maintains state pairs $(u, d_{\text{prev}})$, where $d_{\text{prev}} \in \{0\text{ (Up)}, 1\text{ (Down)}, 2\text{ (Left)}, 3\text{ (Right)}\}$ is the incoming direction at $u$, and $d_{\text{prev}} = -1$ at the starting pin.
+
+When expanding an edge $u \to v$ along cardinal direction $d_{\text{new}}$, the transition cost is:
+\[
+	\text{Cost}(u, d_{\text{prev}} \to v, d_{\text{new}}) = \texttt{pcbWeights}[u][v] +
+	\begin{cases}
+		0.5, & \text{if } d_{\text{prev}} \neq -1 \text{ and } d_{\text{new}} \neq d_{\text{prev}} \\
+		0.0, & \text{otherwise}
+	\end{cases}
+\]
+Each search state $(v, d_{\text{new}})$ stores its own accumulated cost $g[v][d_{\text{new}}]$ and parent state pointer $(u, d_{\text{prev}})$, ensuring that a path arriving at $v$ with a favorable heading is not prematurely discarded by another path arriving at $v$ with an unfavorable heading.
+
+\subsection{Execution Trace on the $5 \times 5$ PCB Test Case}
+In \texttt{main.cpp}, we route from start pin $(0,0)$ to exit pad $(2,2)$ on a $5 \times 5$ board where cells $(1,0)$, $(1,1)$, and $(1,2)$ are blocked ($1$). Both Mode 1 (Manhattan: $h_1 = |r - r_g| + |c - c_g|$) and Mode 2 (Chebyshev: $h_2 = \max(|r - r_g|, |c - c_g|)$) find the same minimum-bend route around $(1,3)$:
+
+\begin{table}[H]
+	\centering
+	\small
+	\setlength{\tabcolsep}{4.5pt}
+	\caption{Trace of the optimal PCB trace from $(0,0)$ to $(2,2)$ across Mode 1 and Mode 2.}
+	\begin{tabular}{c c c c c c c}
+		\toprule
+		\textbf{Coordinate} & \textbf{Move ($d_{\text{new}}$)} & \textbf{Bend?} & \textbf{$g(n)$} & \textbf{$h_1$ / $h_2$} & \textbf{$f_1(n)$} & \textbf{$f_2(n)$} \\
+		\midrule
+		$(0,0)$             & Start ($-1$)                     & ---            & $0.0$           & $4$ / $2$              & $4.0$             & $2.0$             \\
+		$(0,1)$             & Right ($3$)                      & No (init)      & $1.0$           & $3$ / $2$              & $4.0$             & $3.0$             \\
+		$(0,2)$             & Right ($3$)                      & No             & $2.0$           & $2$ / $2$              & $4.0$             & $4.0$             \\
+		$(0,3)$             & Right ($3$)                      & No             & $3.0$           & $3$ / $2$              & $6.0$             & $5.0$             \\
+		$(1,3)$             & Down ($1$)                       & Yes ($+0.5$)   & $4.5$           & $2$ / $1$              & $6.5$             & $5.5$             \\
+		$(2,3)$             & Down ($1$)                       & No             & $5.5$           & $1$ / $1$              & $6.5$             & $6.5$             \\
+		$(2,2)$             & Left ($2$)                       & Yes ($+0.5$)   & $7.0$           & $0$ / $0$              & $7.0$             & $7.0$             \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+The final trace spans $6$ unit grid segments ($6.0$) and $2$ ninety-degree bends at $(0,3)$ and $(2,3)$ ($2 \times 0.5 = 1.0$), yielding a total path cost of $g(2,2) = 7.0$.

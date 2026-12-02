@@ -1,1 +1,45 @@
 \section{Task 4: Game Character Navigation with Multi-Terrain Obstacles}
+
+\subsection{Movement Rules, Corner Cutting, and Cost Function}
+The game world is an $m \times n$ grid where each cell $(x, y)$ has terrain type $T(x, y) \in \{0, 1, 2\}$:
+\begin{itemize}
+	\item \textbf{Flat ground ($T = 0$):} Base movement cost is $1.0$.
+	\item \textbf{Obstacle ($T = 1$):} Impassable; cannot be entered.
+	\item \textbf{Swamp / sand ($T = 2$):} Base movement cost is $2.0$.
+\end{itemize}
+
+For 8-directional motion from $(x, y)$ to $(x', y')$ with $\Delta x = x' - x$ and $\Delta y = y' - y$:
+\begin{itemize}
+	\item \textbf{Cardinal moves} ($|\Delta x| + |\Delta y| = 1$): Multiplier is $1.0$, giving step cost $\text{cost} = \text{baseCost}(x', y')$.
+	\item \textbf{Diagonal moves} ($|\Delta x| = 1$ and $|\Delta y| = 1$): Multiplier is $1.5$, giving step cost $\text{cost} = 1.5 \times \text{baseCost}(x', y')$. \textbf{Corner-cutting rule:} The diagonal step is allowed only when both adjacent cardinal cells $(x', y)$ and $(x, y')$ satisfy $T \neq 1$; if either cardinal neighbor is an obstacle, the diagonal move is rejected.
+\end{itemize}
+
+Accumulated cost is $g(n_{\text{new}}) = g(n_{\text{old}}) + \text{cost}$, priority is $f(n) = g(n) + h(n)$, and the heuristic to goal $(x_g, y_g)$ uses either:
+\begin{itemize}
+	\item \textbf{Mode 1 (Manhattan):} $h_1(x, y) = |x - x_g| + |y - y_g|$.
+	\item \textbf{Mode 2 (Chebyshev):} $h_2(x, y) = \max\big(|x - x_g|,\; |y - y_g|\big)$.
+\end{itemize}
+
+\subsection{Step-by-Step Execution Trace on \texttt{mapGrid}}
+On the $4 \times 4$ \texttt{mapGrid} in \texttt{main.cpp} from $(0,0)$ to $(2,2)$, we have $T(0,1)=2$ (swamp), $T(1,0)=1$ (obstacle), $T(1,2)=2$ (swamp), and $T=0$ (flat) at $(0,0)$, $(1,1)$, $(2,1)$, and $(2,2)$.
+
+\begin{table}[H]
+	\centering
+	\small
+	\setlength{\tabcolsep}{4pt}
+	\caption{Step-by-step trace from $(0,0)$ to $(2,2)$ on \texttt{mapGrid} (showing $f_1/f_2$ for Modes 1 and 2).}
+	\begin{tabular}{c l >{\raggedright\arraybackslash}p{4.3cm} c c c}
+		\toprule
+		\textbf{Step} & \textbf{Move / Cell}          & \textbf{Expansion \& Corner-Cutting Check}                                                             & \textbf{Cost} & \textbf{$g$} & \textbf{$f_1$ / $f_2$} \\
+		\midrule
+		0             & Start $(0,0)$                 & Init at $(0,0)$ ($T=0$); $h_1=4$, $h_2=2$                                                              & ---           & $0.0$        & $4.0$ / $2.0$          \\
+		1             & $\text{Down} \to (1,0)$       & Blocked: $T(1,0)=1$ (obstacle)                                                                         & ---           & ---          & Blocked                \\
+		1             & $\text{Down-Right} \to (1,1)$ & Blocked: corner cut hits obstacle $(1,0)$                                                              & ---           & ---          & Blocked                \\
+		1             & $\text{Right} \to (0,1)$      & Swamp ($T=2$); $h_1=3$, $h_2=2$                                                                        & $2.0$         & $2.0$        & $5.0$ / $4.0$          \\
+		2             & $\text{Down} \to (1,1)$       & From $(0,1)$ to flat $(1,1)$; $h_1=2$, $h_2=1$                                                         & $1.0$         & $3.0$        & $5.0$ / $4.0$          \\
+		3             & $\text{Down-Right} \to (2,2)$ & From $(1,1)$ to flat $(2,2)$; cardinals $(2,1)$ and $(1,2)$ are not obstacles ($T\neq 1$); $h_1=h_2=0$ & $1.5$         & $4.5$        & $4.5$ / $4.5$          \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+Both heuristic modes produce the same action sequence---\texttt{Right} $\to$ \texttt{Down} $\to$ \texttt{Down-Right} with final cost $g = 4.5$---while Mode 2 (Chebyshev) produces lower $h$ and $f$ values ($f_2 = 4.0$ vs.\ $f_1 = 5.0$ at $(0,1)$ and $(1,1)$) that better reflect diagonal/grid progress toward $(2,2)$.
