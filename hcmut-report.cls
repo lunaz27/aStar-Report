@@ -64,18 +64,27 @@
 \newcommand{\@deptname}{Faculty of Computer Science and Engineering}
 \newcommand{\deptname}[1]{\renewcommand{\@deptname}{#1}}
 
-\newcommand{\@coursename}{Course name}
+\newcommand{\@coursename}{DISCRETE STRUCTURE \\
+	(CO1007)
+}
 \newcommand{\coursename}[1]{\renewcommand{\@coursename}{#1}}
 
-\newcommand{\@reporttype}{Group $n$}
+\newcommand{\@reporttype}{Assignment}
 \newcommand{\reporttype}[1]{\renewcommand{\@reporttype}{#1}}
 
-\renewcommand{\@title}{REPORT TITLE}
+\renewcommand{\@title}{A* Algorithms}
 
-\newcommand{\@advisor}{& NAME}
+\newcommand{\@advisor}{
+	& Nguyễn An Khương, CSE-HCMUT \\
+	& Lê Hồng Trang, CSE-HCMUT \\
+	& Trần Tuấn Anh, CSE-HCMUT \\
+	& Phạm An Vinh, CSE-HCMUT \\
+	& Mai Xuân Toàn, CSE-HCMUT \\
+	& Trần Hồng Tài, CSE-HCMUT
+}
 \newcommand{\advisor}[1]{\renewcommand{\@advisor}{#1}}
 
-\newcommand{\@stuname}{& STUDENT\ H (xxxxxxx)}
+\newcommand{\@stuname}{& Nguyễn Đức Thiên Tân\ (2550345)}
 \newcommand{\stuname}[1]{\renewcommand{\@stuname}{#1}}
 
 \newcommand{\@reportplace}{Ho Chi Minh City}
@@ -199,8 +208,8 @@
 		\vfill
 		\mdseries
 		\begin{tabular}{rll}
-			\textbf{Instructor:} \@advisor \\ \\
-			\textbf{Students:} \@stuname   \\
+			\textbf{Instructors:} \@advisor \\ \\
+			\textbf{Student:} \@stuname     \\
 		\end{tabular}
 		\vfill
 		\MakeUppercase{\@reportplace, \@reporttime}

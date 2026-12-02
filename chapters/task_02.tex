@@ -1,0 +1,45 @@
+\section{Task 2: AUV Submarine Navigation in 3D Space}
+
+\subsection{Cost Function and 3D Heuristic Modes}
+Each underwater station $n$ has 3D coordinates $(x_n, y_n, z_n)$ where $z_n$ represents depth below sea level. Moving from station $u$ to station $v$ updates the total energy cost $g(n)$ with a depth-change multiplier:
+\[
+	g(n_{\text{new}}) = g(n_{\text{old}}) + w(u, v) \times \left(1 + \frac{|z_{\text{new}} - z_{\text{old}}|}{100}\right)
+\]
+The evaluation function is $f(n) = g(n) + h(n)$, using one of three 3D distance metrics to the target station $(x_g, y_g, z_g)$:
+\begin{itemize}
+	\item \textbf{Mode 1 (3D Manhattan):} $h_1(n) = |x_n - x_g| + |y_n - y_g| + |z_n - z_g|$.
+	\item \textbf{Mode 2 (3D Euclidean):} $h_2(n) = \sqrt{(x_n - x_g)^2 + (y_n - y_g)^2 + (z_n - z_g)^2}$.
+	\item \textbf{Mode 3 (3D Chebyshev):} $h_3(n) = \max\big(|x_n - x_g|,\; |y_n - y_g|,\; |z_n - z_g|\big)$.
+\end{itemize}
+
+\subsection{Comparison on Concrete Test Cases}
+In \texttt{main.cpp}, we test routing from station $0$ at $(0,0,0)$ to station $3$ at $(3,4,50)$, with intermediate stations $1$ at $(3,4,0)$ and $2$ at $(6,4,50)$, and edge energy costs $w(0,1)=5.0$, $w(0,2)=12.0$, $w(1,3)=4.0$, and $w(2,3)=2.0$.
+
+The two feasible paths have true energy costs:
+\begin{itemize}
+	\item \textbf{Route A ($0 \to 1 \to 3$):} $g(1) = 5.0(1 + 0) = 5.0$, and $g(3) = 5.0 + 4.0(1 + \frac{50}{100}) = 11.0$.
+	\item \textbf{Route B ($0 \to 2 \to 3$):} $g(2) = 12.0(1 + \frac{50}{100}) = 18.0$, and $g(3) = 18.0 + 2.0(1 + 0) = 20.0$.
+\end{itemize}
+
+\begin{table}[H]
+	\centering
+	\small
+	\setlength{\tabcolsep}{4pt}
+	\caption{Comparison of the three 3D heuristics on the AUV test network ($0 \to 3$).}
+	\begin{tabular}{c c c c >{\raggedright\arraybackslash}p{4.2cm} c}
+		\toprule
+		\textbf{Mode} & \textbf{$h(0)$} & \textbf{$h(1)$} & \textbf{$h(2)$} & \textbf{Selected Path}          & \textbf{Final $g(3)$} \\
+		\midrule
+		1 (Manhattan) & $57.0000$       & $50.0000$       & $3.0000$        & $(0,0,0)\to(6,4,50)\to(3,4,50)$ & $20.0$                \\
+		2 (Euclidean) & $50.2494$       & $50.0000$       & $3.0000$        & $(0,0,0)\to(6,4,50)\to(3,4,50)$ & $20.0$                \\
+		3 (Chebyshev) & $50.0000$       & $50.0000$       & $3.0000$        & $(0,0,0)\to(6,4,50)\to(3,4,50)$ & $20.0$                \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+\subsection{Execution Performance and Path Optimality Analysis}
+\begin{itemize}
+	\item \textbf{Heuristic Ordering ($h_1 \ge h_2 \ge h_3$):} For any two 3D points, 3D Manhattan produces the largest heuristic estimate ($57.0$ at start), 3D Euclidean produces an intermediate straight-line estimate ($\sqrt{3^2 + 4^2 + 50^2} = 50.2494$), and 3D Chebyshev produces the smallest estimate ($\max(3, 4, 50) = 50.0$).
+	\item \textbf{Execution Performance:} Larger heuristics (Mode 1, followed by Mode 2) show stronger directional pull toward stations already close in coordinates to the goal, typically expanding fewer nodes in large open 3D grids, whereas Mode 3 (Chebyshev) explores more broadly.
+	\item \textbf{Path Optimality:} $A^*$ guarantees the minimum-energy path only when its heuristic never overestimates the true remaining cost ($h(n) \le h^*(n)$). Here, the $50\text{ m}$ depth gap makes $h(1) = 50.0$ in all three modes, which is much larger than the actual remaining energy from station $1$ to the goal ($6.0$). Because $f(1) = 5.0 + 50.0 = 55.0 > f(2) = 18.0 + 3.0 = 21.0$, $A^*$ pops station $2$ first and returns $(0,0,0) \to (6,4,50) \to (3,4,50)$ ($g = 20.0$) instead of the cheaper route through station $1$ ($g = 11.0$). In general, when edge weights match spatial distances, Mode 3 (Chebyshev) and Mode 2 (Euclidean) stay below or equal to the true 3D distance and guarantee optimal paths, while Mode 1 (Manhattan) adds all three axes together and can overestimate diagonal 3D moves.
+\end{itemize}
