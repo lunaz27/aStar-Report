@@ -1,0 +1,57 @@
+\documentclass[twoside, english]{hcmut-report}
+
+%%% Configurations
+\setstretch{1.2}
+\setlength{\arraycolsep}{15pt}
+\AtBeginDocument{\counterwithin{lstlisting}{section}}
+
+%%% Custom commands
+\newcommand{\inputaltcode}[3][]{
+    \begin{mdframed}[backgroundcolor=gray!10]%
+        \inputminted[#1]{#2}{codes/#3}%
+    \end{mdframed}%
+}
+\newcommand{\inputfigure}[3][0.95]{
+\begin{figure}[H]%
+  \begin{center}%
+    \includegraphics[width=#1\textwidth]{figures/#2}%
+  \end{center}%
+  \caption{#3}%
+\end{figure}%
+}
+
+%%% Rename sections
+% \AtBeginDocument{\renewcommand*{\contentsname}{Contents}}
+% \AtBeginDocument{\renewcommand*{\refname}{References}}
+% \AtBeginDocument{\renewcommand*{\bibname}{References}}
+
+%%% MAIN DOCUMENT
+\begin{document}
+\coverpage{}
+
+\renewcommand{\thesection}{\Roman{section}}
+\renewcommand{\thesubsubsection}{\thesubsection.\alph{subsubsection}}
+
+\tableofcontents
+% \listoffigures
+% \listoftables
+% \lstlistoflistings{}
+\clearpage
+
+\raggedbottom{}
+
+% \input{chapters/chapterTest.tex}
+
+% \begin{noindent}
+\begingroup
+  \raggedright{}
+    \bibliographystyle{apacite}
+    \bibliography{refs/refs.bib}
+  \nocite{*}
+\endgroup
+% \end{noindent}
+
+% \clearpage
+% \appendix
+
+\end{document}

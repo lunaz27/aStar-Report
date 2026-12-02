@@ -1,0 +1,19 @@
+# LaTeX artifacts
+indent.log
+_minted/
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.listing
+*.log
+*.synctex.gz
+*.synctex.gz(busy)
+*.toc
+*.bak*
+
+# Nix environment
+.direnv/
+result
+result-*
