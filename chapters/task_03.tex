@@ -5,7 +5,7 @@ To balance physical travel distance $d(u, v)$ against edge failure probability $
 \[
 	g(n) = \sum_{(u,v) \in \text{path}} \Big[ d(u, v) + \lambda \cdot P_{\text{risk}}(u, v) \Big]
 \]
-Assuming independent hazards across consecutive edges, the cumulative survival probability along a path is updated multiplicatively from $P_{\text{safe}}(\text{start}) = 1.0$:
+Assuming independent hazards across consecutive edges, the total survival probability along a path is updated multiplicatively from $P_{\text{safe}}(\text{start}) = 1.0$:
 \[
 	P_{\text{safe}}(\text{path}) = \prod_{(u,v) \in \text{path}} \big(1 - P_{\text{risk}}(u, v)\big)
 \]
